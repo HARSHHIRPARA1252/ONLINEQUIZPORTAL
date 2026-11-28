@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}{{ quiz.title }} | Online Quiz Portal{% endblock %}
+
+{% block content %}
+    <header class="page-heading assessment-heading">
+        <a class="back-link" href="{{ url_for('quizzes') }}">&larr; Back to quizzes</a>
+        <h1>{{ quiz.title }}</h1>
+        <p class="muted">{{ quiz.question_count }} questions &middot; {{ quiz.total_marks }} total marks</p>
+    </header>
+
+    <div class="assessment-layout">
+        <aside class="assessment-rail" aria-label="Quiz tools">
+            <nav class="panel assessment-guide" aria-labelledby="question-nav-heading">
+                <h2 id="question-nav-heading">Jump to question</h2>
+                <ol class="question-nav">
+                    {% for question in questions %}
+                        <li>
+                            <a href="#question-{{ question.id }}" aria-label="Question {{ loop.index }}">{{ loop.index }}</a>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </nav>
+            <section class="panel assessment-guide" aria-labelledby="scoring-heading">
+                <h2 id="scoring-heading">Scoring</h2>
+                <dl class="scoring-note">
+                    <div><dt>Correct</dt><dd>+4</dd></div>
+                    <div><dt>Wrong</dt><dd>&minus;1</dd></div>
+                    <div><dt>Unanswered</dt><dd>0</dd></div>
+                </dl>
+            </section>
+        </aside>
+
+        <form method="post" action="{{ url_for('take_quiz', quiz_id=quiz.id) }}" class="quiz-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% set option_letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' %}
+            {% for question in questions %}
+                <div class="panel question-card" id="question-{{ question.id }}" tabindex="-1">
+                    <fieldset>
+                        <legend>
+                            <span class="question-number">Question {{ loop.index }}</span>
+                            <span class="question-prompt">{{ question.prompt }}</span>
+                        </legend>
+                        <div class="options">
+                            {% for option in question.options %}
+                                <label class="option">
+                                    <input type="radio" name="question_{{ question.id }}" value="{{ option.id }}"
+                                           {% if selected_answers.get(question.id) == option.id|string %}checked{% endif %}>
+                                    <span class="option-letter" aria-hidden="true">{{ option_letters[loop.index0] }}</span>
+                                    <span class="option-text">{{ option.text }}</span>
+                                </label>
+                            {% endfor %}
+                            <label class="option option-blank">
+                                <input type="radio" name="question_{{ question.id }}" value=""
+                                       {% if not selected_answers.get(question.id) %}checked{% endif %}>
+                                <span>Leave unanswered</span>
+                            </label>
+                        </div>
+                    </fieldset>
+                </div>
+            {% endfor %}
+            <div class="panel quiz-submit">
+                <p class="muted" id="submission-rules">Answer at least one question. You can submit this quiz once.</p>
+                <button class="button" aria-describedby="submission-rules" type="submit">Submit quiz</button>
+            </div>
+        </form>
+    </div>
+{% endblock %}

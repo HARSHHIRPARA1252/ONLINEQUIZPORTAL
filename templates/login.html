@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Sign in | Online Quiz Portal{% endblock %}
+{% block alerts %}{% endblock %}
+
+{% block content %}
+    <section class="auth-card" aria-labelledby="login-heading">
+        <div class="auth-form-pane">
+            <div class="brand">
+                <span class="brand-icon" aria-hidden="true"></span>
+                <span class="brand-copy">
+                    <strong>Online Quiz Portal</strong>
+                    <small>MCA Python</small>
+                </span>
+            </div>
+
+            <div class="auth-form-content">
+                <h1 id="login-heading">Sign in</h1>
+                <p class="muted">Use your student or teacher account.</p>
+                {{ flash_messages() }}
+
+                <form method="post" action="{{ url_for('login') }}" class="login-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" autocomplete="username"
+                           autocapitalize="none" spellcheck="false" value="{{ username }}" required>
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" autocomplete="current-password" required>
+                    <button class="button" type="submit">Sign in</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="auth-visual">
+            <div class="auth-visual-copy">
+                <h2>MCA Python assessments</h2>
+                <p>Take quizzes and review results in one place.</p>
+            </div>
+        </div>
+    </section>
+{% endblock %}

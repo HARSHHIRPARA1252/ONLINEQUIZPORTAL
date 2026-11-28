@@ -1,0 +1,73 @@
+{% macro flash_messages() %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="messages">
+                {% for category, message in messages %}
+                    {% set is_error = category in ('error', 'danger', 'warning') %}
+                    <p class="notice {{ 'notice-error' if is_error else 'notice-info' }}"
+                       role="{{ 'alert' if is_error else 'status' }}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+{% endmacro %}
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Online Quiz Portal{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='assessment.css') }}">
+</head>
+<body class="{{ 'workspace-body' if g.user else 'public-body' }}">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="portal-shell">
+        {% if g.user %}
+            <aside class="sidebar">
+                <a class="brand" href="{{ url_for('quizzes') }}">
+                    <span class="brand-icon" aria-hidden="true"></span>
+                    <span class="brand-copy">
+                        <strong>Online Quiz Portal</strong>
+                        <small>MCA Python</small>
+                    </span>
+                </a>
+
+                <nav class="navigation" aria-label="Main navigation">
+                    <a href="{{ url_for('quizzes') }}"
+                       {% if request.endpoint in ('quizzes', 'take_quiz', 'result', 'create_quiz') %}class="active"{% endif %}
+                       {% if request.endpoint == 'quizzes' %}aria-current="page"{% endif %}>
+                        <span class="navigation-icon icon-grid" aria-hidden="true"></span>
+                        Quizzes
+                    </a>
+                    <a href="{{ url_for('dashboard') }}"
+                       {% if request.endpoint == 'dashboard' %}class="active" aria-current="page"{% endif %}>
+                        <span class="navigation-icon icon-chart" aria-hidden="true"></span>
+                        Dashboard
+                    </a>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <div class="account">
+                        <span class="account-avatar" aria-hidden="true">{{ g.user.username[:2]|upper }}</span>
+                        <span class="account-copy">
+                            <strong>{{ g.user.username }}</strong>
+                            <small>{{ g.user.role|capitalize }}</small>
+                        </span>
+                    </div>
+                    <form method="post" action="{{ url_for('logout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="button button-small logout-button" type="submit">Log out</button>
+                    </form>
+                </div>
+            </aside>
+        {% endif %}
+
+        <main id="main-content" class="container main-content" tabindex="-1">
+            {% block alerts %}{{ flash_messages() }}{% endblock %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>

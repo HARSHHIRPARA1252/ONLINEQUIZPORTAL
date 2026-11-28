@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}Quizzes | Online Quiz Portal{% endblock %}
+
+{% block content %}
+    {% set quiz_count = quizzes|length %}
+    <header class="catalog-hero">
+        <div class="catalog-hero-copy">
+            <h1>Quizzes</h1>
+            {% if g.user.role == 'student' %}
+                <p>Choose a quiz to begin or revisit an earlier result.</p>
+            {% else %}
+                <p>Review the question counts and total marks for each quiz.</p>
+            {% endif %}
+        </div>
+
+        {% if g.user.role == 'student' %}
+            {% set attempted_count = quizzes|selectattr('attempt_id', 'ne', none)|list|length %}
+            <div class="catalog-progress">
+                <div class="progress-label">
+                    <label for="quiz-progress">Quizzes attempted</label>
+                    <strong>{{ attempted_count }} / {{ quiz_count }}</strong>
+                </div>
+                <progress id="quiz-progress" value="{{ attempted_count }}" max="{{ quiz_count or 1 }}">
+                    {{ attempted_count }} of {{ quiz_count }}
+                </progress>
+            </div>
+        {% else %}
+            <dl class="catalog-count">
+                <dt>Total quizzes</dt>
+                <dd>{{ quiz_count }}</dd>
+            </dl>
+        {% endif %}
+    </header>
+
+    {% if quizzes %}
+        <div class="panel">
+            <div class="catalog-table-heading">
+                <h2 id="catalog-heading">Quiz catalog</h2>
+                {% if g.user.role == 'teacher' %}
+                    <a class="button button-small" href="{{ url_for('create_quiz') }}">Add quiz</a>
+                {% endif %}
+            </div>
+            <div class="table-scroll" role="region" aria-labelledby="catalog-heading" tabindex="0">
+                <table class="catalog-table" role="table">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th scope="col" role="columnheader">Quiz title</th>
+                            <th scope="col" role="columnheader" class="numeric">Number of questions</th>
+                            <th scope="col" role="columnheader" class="numeric">Total marks</th>
+                            {% if g.user.role == 'student' %}
+                                <th scope="col" role="columnheader">Status</th>
+                                <th scope="col" role="columnheader"><span class="sr-only">Action</span></th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody role="rowgroup">
+                        {% for quiz in quizzes %}
+                            <tr role="row">
+                                <th scope="row" role="rowheader">
+                                    <span class="catalog-quiz-title">
+                                        <span class="quiz-icon" aria-hidden="true"></span>
+                                        {{ quiz.title }}
+                                    </span>
+                                </th>
+                                <td class="numeric" role="cell"><span class="catalog-mobile-label" data-label="Number of questions" aria-hidden="true"></span>{{ quiz.question_count }}</td>
+                                <td class="numeric" role="cell"><span class="catalog-mobile-label" data-label="Total marks" aria-hidden="true"></span>{{ quiz.total_marks }}</td>
+                                {% if g.user.role == 'student' %}
+                                    {% if quiz.attempt_id is not none %}
+                                        <td role="cell"><span class="badge badge-complete">Attempted</span></td>
+                                        <td class="table-action" role="cell"><a class="button button-small button-secondary" href="{{ url_for('result', attempt_id=quiz.attempt_id) }}">View answers<span class="sr-only"> for {{ quiz.title }}</span></a></td>
+                                    {% else %}
+                                        <td role="cell"><span class="badge badge-available">Available</span></td>
+                                        <td class="table-action" role="cell"><a class="button button-small" href="{{ url_for('take_quiz', quiz_id=quiz.id) }}">Start quiz<span class="sr-only"> for {{ quiz.title }}</span></a></td>
+                                    {% endif %}
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="panel empty-panel">
+            <p>No quizzes are available.</p>
+            {% if g.user.role == 'teacher' %}
+                <a class="button button-small" href="{{ url_for('create_quiz') }}">Add quiz</a>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}

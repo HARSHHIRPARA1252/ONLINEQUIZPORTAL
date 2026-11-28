@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}{{ status_code }} | Online Quiz Portal{% endblock %}
+
+{% block content %}
+    <section class="panel error-panel" aria-labelledby="error-heading">
+        <h1 id="error-heading">{{ status_code }}</h1>
+        <p>{{ message }}</p>
+        {% if g.user %}
+            <a class="button" href="{{ url_for('quizzes') }}">Back to quizzes</a>
+        {% else %}
+            <a class="button" href="{{ url_for('login') }}">Sign in</a>
+        {% endif %}
+    </section>
+{% endblock %}

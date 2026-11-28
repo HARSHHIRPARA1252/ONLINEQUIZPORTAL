@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block title %}Create Quiz | Online Quiz Portal{% endblock %}
+
+{% block content %}
+    <header class="page-heading assessment-heading">
+        <a class="back-link" href="{{ url_for('quizzes') }}">&larr; Back to quizzes</a>
+        <h1>Create quiz</h1>
+        <p class="muted">Add a quiz title, questions with four options each, and select the correct option.</p>
+    </header>
+
+    <form method="post" action="{{ url_for('create_quiz') }}" class="quiz-form create-quiz-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="panel question-card">
+            <div class="field-group">
+                <label for="quiz-title">Quiz title</label>
+                <input id="quiz-title" name="title" type="text" value="{{ title }}" placeholder="e.g. Data Structures" required>
+            </div>
+        </div>
+
+        <div id="questions-container" class="create-questions-list">
+            {% set option_letters = 'ABCD' %}
+            {% for question in questions %}
+                {% set q_num = loop.index %}
+                <div class="panel question-card create-question-card" data-question-index="{{ q_num }}">
+                    <div class="create-question-header">
+                        <span class="question-number">Question {{ q_num }}</span>
+                        <button type="button" class="button button-small button-secondary remove-question-btn" {% if questions|length == 1 %}hidden{% endif %}>Remove</button>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="question-prompt-{{ q_num }}">Question prompt</label>
+                        <input id="question-prompt-{{ q_num }}" name="question_prompt_{{ q_num }}" type="text" value="{{ question.prompt }}" placeholder="Enter the question" required>
+                    </div>
+
+                    <fieldset class="create-options-fieldset">
+                        <legend class="create-options-legend">Options (select the correct answer)</legend>
+                        <div class="create-options-grid">
+                            {% for opt_idx in range(1, 5) %}
+                                <div class="create-option-row">
+                                    <label class="create-correct-radio" title="Mark option {{ option_letters[opt_idx - 1] }} as correct">
+                                        <input type="radio" name="correct_{{ q_num }}" value="{{ opt_idx }}"
+                                               {% if question.correct == opt_idx|string %}checked{% endif %} required>
+                                        <span class="option-letter" aria-hidden="true">{{ option_letters[opt_idx - 1] }}</span>
+                                        <span class="sr-only">Mark option {{ option_letters[opt_idx - 1] }} as correct</span>
+                                    </label>
+                                    <input type="text"
+                                           name="option_{{ q_num }}_{{ opt_idx }}"
+                                           value="{{ question.options[opt_idx - 1] }}"
+                                           placeholder="Option {{ option_letters[opt_idx - 1] }}"
+                                           aria-label="Question {{ q_num }} option {{ option_letters[opt_idx - 1] }}"
+                                           required>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="panel quiz-submit">
+            <button type="button" class="button button-secondary" id="add-question-btn">+ Add question</button>
+            <button type="submit" class="button">Save quiz</button>
+        </div>
+    </form>
+
+    <script>
+        (function () {
+            const container = document.getElementById("questions-container");
+            const addBtn = document.getElementById("add-question-btn");
+            if (!container || !addBtn) return;
+
+            let nextIndex = container.querySelectorAll(".create-question-card").length + 1;
+            const letters = ["A", "B", "C", "D"];
+
+            function refreshQuestionHeaders() {
+                const cards = container.querySelectorAll(".create-question-card");
+                cards.forEach((card, idx) => {
+                    const num = idx + 1;
+                    card.querySelector(".question-number").textContent = "Question " + num;
+                    const removeBtn = card.querySelector(".remove-question-btn");
+                    if (removeBtn) {
+                        removeBtn.hidden = cards.length <= 1;
+                    }
+                });
+            }
+
+            container.addEventListener("click", function (event) {
+                const removeBtn = event.target.closest(".remove-question-btn");
+                if (!removeBtn) return;
+                const cards = container.querySelectorAll(".create-question-card");
+                if (cards.length <= 1) return;
+                removeBtn.closest(".create-question-card").remove();
+                refreshQuestionHeaders();
+            });
+
+            addBtn.addEventListener("click", function () {
+                const qIndex = nextIndex++;
+                const card = document.createElement("div");
+                card.className = "panel question-card create-question-card";
+                card.dataset.questionIndex = String(qIndex);
+
+                const optionsHtml = [1, 2, 3, 4].map((optIdx) => {
+                    const letter = letters[optIdx - 1];
+                    return `
+                        <div class="create-option-row">
+                            <label class="create-correct-radio" title="Mark option ${letter} as correct">
+                                <input type="radio" name="correct_${qIndex}" value="${optIdx}" required>
+                                <span class="option-letter" aria-hidden="true">${letter}</span>
+                                <span class="sr-only">Mark option ${letter} as correct</span>
+                            </label>
+                            <input type="text"
+                                   name="option_${qIndex}_${optIdx}"
+                                   value=""
+                                   placeholder="Option ${letter}"
+                                   aria-label="Question ${qIndex} option ${letter}"
+                                   required>
+                        </div>
+                    `;
+                }).join("");
+
+                card.innerHTML = `
+                    <div class="create-question-header">
+                        <span class="question-number">Question</span>
+                        <button type="button" class="button button-small button-secondary remove-question-btn">Remove</button>
+                    </div>
+                    <div class="field-group">
+                        <label for="question-prompt-${qIndex}">Question prompt</label>
+                        <input id="question-prompt-${qIndex}" name="question_prompt_${qIndex}" type="text" value="" placeholder="Enter the question" required>
+                    </div>
+                    <fieldset class="create-options-fieldset">
+                        <legend class="create-options-legend">Options (select the correct answer)</legend>
+                        <div class="create-options-grid">
+                            ${optionsHtml}
+                        </div>
+                    </fieldset>
+                `;
+
+                container.appendChild(card);
+                refreshQuestionHeaders();
+                card.querySelector(`#question-prompt-${qIndex}`).focus();
+            });
+        })();
+    </script>
+{% endblock %}

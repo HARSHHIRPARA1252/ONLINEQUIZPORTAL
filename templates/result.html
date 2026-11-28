@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Quiz result | Online Quiz Portal{% endblock %}
+
+{% block content %}
+    <div class="result-content">
+        <header class="page-heading assessment-heading">
+            <a class="back-link" href="{{ url_for('dashboard' if student_name else 'quizzes') }}">&larr; {{ 'Back to dashboard' if student_name else 'Back to quizzes' }}</a>
+            <h1>Quiz result</h1>
+            <p class="muted">{{ attempt.title }}{% if student_name %} &middot; {{ student_name }}{% endif %}</p>
+        </header>
+
+        <div class="panel result-sheet">
+            <dl class="result-grid" aria-label="Quiz result summary">
+                <div class="result-metric result-score">
+                    <dt>Score</dt>
+                    <dd>{{ attempt.score }}</dd>
+                </div>
+                <div class="result-metric">
+                    <dt>Total marks</dt>
+                    <dd>{{ attempt.total_marks }}</dd>
+                </div>
+                <div class="result-metric">
+                    <dt>Percentage</dt>
+                    <dd>{{ '%.2f'|format(attempt.percentage) }}%</dd>
+                </div>
+                <div class="result-metric">
+                    <dt>Grade</dt>
+                    <dd><span class="grade {{ 'grade-fail' if attempt.grade == 'Fail' else '' }}">{{ attempt.grade }}</span></dd>
+                </div>
+            </dl>
+            <meter class="result-meter" min="0" max="100" value="{{ attempt.percentage }}"
+                   aria-label="Score as a percentage of total marks">{{ '%.2f'|format(attempt.percentage) }}%</meter>
+        </div>
+
+        <div class="page-actions">
+            <a class="button" href="{{ url_for('dashboard') }}">View dashboard</a>
+        </div>
+
+        {% if review %}
+            <section class="result-review" aria-labelledby="review-heading">
+                <h2 id="review-heading">Answer review</h2>
+                <div class="review-list">
+                    {% for item in review %}
+                        {% if item.selected_text is none %}
+                            {% set status = 'Unanswered' %}
+                            {% set badge_class = '' %}
+                            {% set card_class = 'review-card-unanswered' %}
+                        {% elif item.selected_is_correct %}
+                            {% set status = 'Correct' %}
+                            {% set badge_class = 'badge-complete' %}
+                            {% set card_class = 'review-card-correct' %}
+                        {% else %}
+                            {% set status = 'Wrong' %}
+                            {% set badge_class = 'badge-fail' %}
+                            {% set card_class = 'review-card-wrong' %}
+                        {% endif %}
+                        <article class="panel review-card {{ card_class }}">
+                            <div class="review-card-header">
+                                <span class="question-number">Question {{ item.position }}</span>
+                                <span class="badge {{ badge_class }}">{{ status }}</span>
+                            </div>
+                            <p class="review-prompt">{{ item.prompt }}</p>
+                            <dl class="review-answers">
+                                <div>
+                                    <dt>Your answer</dt>
+                                    <dd>{{ item.selected_text if item.selected_text is not none else 'Not answered' }}</dd>
+                                </div>
+                                {% if not item.selected_is_correct %}
+                                    <div class="review-correct-row">
+                                        <dt>Correct answer</dt>
+                                        <dd>{{ item.correct_text }}</dd>
+                                    </div>
+                                {% endif %}
+                            </dl>
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+        {% else %}
+            <p class="panel empty-panel result-review">Per-question answer details were not recorded for this earlier attempt.</p>
+        {% endif %}
+    </div>
+{% endblock %}

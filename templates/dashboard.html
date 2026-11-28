@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard | Online Quiz Portal{% endblock %}
+
+{% block content %}
+    {% if g.user.role == 'student' %}
+        <header class="page-heading dashboard-heading">
+            <div>
+                <h1>Student dashboard</h1>
+                <p class="muted">Your past quiz attempts.</p>
+            </div>
+            {% if attempts %}
+                <a class="button button-secondary" href="{{ url_for('quizzes') }}">Browse quizzes</a>
+            {% endif %}
+        </header>
+
+        {% if attempts %}
+            {% set points_earned = attempts | sum(attribute='score') %}
+            {% set marks_available = attempts | sum(attribute='total_marks') %}
+            <dl class="dashboard-metrics" aria-label="Your performance summary">
+                <div class="panel dashboard-metric">
+                    <dt>Quizzes submitted</dt>
+                    <dd>{{ attempts | length }}</dd>
+                </div>
+                <div class="panel dashboard-metric">
+                    <dt>Marks earned</dt>
+                    <dd>{{ points_earned }} <span>/ {{ marks_available }}</span></dd>
+                </div>
+                <div class="panel dashboard-metric">
+                    <dt>Overall percentage</dt>
+                    <dd>{{ '%.2f' | format(points_earned * 100 / marks_available) }}%</dd>
+                </div>
+            </dl>
+
+            <section class="panel dashboard-table" aria-labelledby="attempt-history-heading">
+                <h2 id="attempt-history-heading">Attempt history</h2>
+                <div class="table-scroll" role="region" aria-label="Your past attempts" tabindex="0">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Quiz title</th>
+                                <th scope="col" class="numeric">Score</th>
+                                <th scope="col">Grade</th>
+                                <th scope="col"><span class="sr-only">Action</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for attempt in attempts %}
+                                <tr>
+                                    <th scope="row">{{ attempt.title }}</th>
+                                    <td class="numeric score">{{ attempt.score }} / {{ attempt.total_marks }}</td>
+                                    <td><span class="badge {{ 'badge-fail' if attempt.grade == 'Fail' else 'badge-complete' }}">{{ attempt.grade }}</span></td>
+                                    <td class="table-action"><a class="button button-small button-secondary" href="{{ url_for('result', attempt_id=attempt.id) }}">View answers<span class="sr-only"> for {{ attempt.title }}</span></a></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% else %}
+            <div class="panel empty-panel dashboard-empty">
+                <h2>No attempts yet</h2>
+                <p class="muted">Your scores will appear here after you submit a quiz.</p>
+                <a class="button button-small" href="{{ url_for('quizzes') }}">Browse quizzes</a>
+            </div>
+        {% endif %}
+    {% else %}
+        <header class="page-heading dashboard-heading">
+            <div>
+                <h1>Teacher dashboard</h1>
+                <p class="muted">Scores for every student and quiz.</p>
+            </div>
+        </header>
+
+        {% if report %}
+            {% set student_count = report | map(attribute='username') | unique | list | length %}
+            {% set completed_count = report | rejectattr('score', 'none') | list | length %}
+            <dl class="dashboard-metrics" aria-label="Class submission summary">
+                <div class="panel dashboard-metric">
+                    <dt>Students</dt>
+                    <dd>{{ student_count }}</dd>
+                </div>
+                <div class="panel dashboard-metric">
+                    <dt>Submissions</dt>
+                    <dd>{{ completed_count }}</dd>
+                </div>
+                <div class="panel dashboard-metric">
+                    <dt>Pending submissions</dt>
+                    <dd>{{ (report | length) - completed_count }}</dd>
+                </div>
+            </dl>
+
+            <section class="panel dashboard-table teacher-report" aria-labelledby="student-scores-heading">
+                <h2 id="student-scores-heading">Student scores</h2>
+                <div class="table-scroll" role="region" aria-label="Scores by student and quiz" tabindex="0">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Student</th>
+                                <th scope="col">Quiz title</th>
+                                <th scope="col" class="numeric">Score</th>
+                                <th scope="col">Grade</th>
+                                <th scope="col"><span class="sr-only">Action</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in report %}
+                                <tr>
+                                    <th scope="row">
+                                        <span class="report-student">
+                                            <span class="report-avatar" aria-hidden="true" data-initial="{{ entry.username[0] | upper }}"></span>
+                                            {{ entry.username }}
+                                        </span>
+                                    </th>
+                                    <td>{{ entry.title }}</td>
+                                    {% if entry.score is none %}
+                                        <td colspan="3"><span class="badge">Not attempted</span></td>
+                                    {% else %}
+                                        <td class="numeric score">{{ entry.score }} / {{ entry.total_marks }}</td>
+                                        <td><span class="badge {{ 'badge-fail' if entry.grade == 'Fail' else 'badge-complete' }}">{{ entry.grade }}</span></td>
+                                        <td class="table-action"><a class="button button-small button-secondary" href="{{ url_for('teacher_attempt_review', attempt_id=entry.attempt_id) }}">View answers<span class="sr-only"> for {{ entry.username }} on {{ entry.title }}</span></a></td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% else %}
+            <p class="panel empty-panel">Student scores will appear when quizzes and student accounts are available.</p>
+        {% endif %}
+    {% endif %}
+{% endblock %}
