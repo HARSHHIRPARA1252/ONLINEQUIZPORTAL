@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: online-quiz-portal
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: flask --app app init-db && gunicorn "app:create_app()"
+    envVars:
+      - key: QUIZ_SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.12.7
